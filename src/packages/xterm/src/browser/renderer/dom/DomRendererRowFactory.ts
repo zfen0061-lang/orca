@@ -12,7 +12,7 @@ import { ICoreService, IDecorationService, IOptionsService } from '../../../comm
 import { channels, color } from '../../../common/Color';
 import { ICharacterJoinerService, ICoreBrowserService, IThemeService } from '../../services/Services';
 import { JoinedCellData } from '../../services/CharacterJoinerService';
-import { treatGlyphAsBackgroundColor } from '../shared/RendererUtils';
+import { ensureCellContrast, treatGlyphAsBackgroundColor } from '../shared/RendererUtils';
 import { AttributeData } from '../../../common/buffer/AttributeData';
 import { WidthCache } from './WidthCache';
 import { IColorContrastCache, ReadonlyColorSet } from '../../Types';
@@ -520,11 +520,10 @@ export class DomRendererRowFactory {
 
     // Calculate and store in cache
     if (adjustedColor === undefined) {
-      // Dim cells only require half the contrast, otherwise they wouldn't be distinguishable from
-      // non-dim cells
-      const ratio = this._optionsService.rawOptions.minimumContrastRatio / (cell.isDim() ? 2 : 1);
-      adjustedColor = color.ensureContrastRatio(bgOverride ?? bg, fgOverride ?? fg, ratio);
-      cache.setColor((bgOverride ?? bg).rgba, (fgOverride ?? fg).rgba, adjustedColor ?? null);
+      const bgRgba = (bgOverride ?? bg).rgba;
+      const fgRgba = (fgOverride ?? fg).rgba;
+      adjustedColor = ensureCellContrast(bgRgba, fgRgba, this._themeService.colors.background.rgba, this._optionsService.rawOptions.minimumContrastRatio, !!cell.isDim());
+      cache.setColor(bgRgba, fgRgba, adjustedColor ?? null);
     }
 
     if (adjustedColor) {

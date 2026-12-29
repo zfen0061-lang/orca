@@ -3,6 +3,8 @@
  * @license MIT
  */
 
+import { channels, rgba } from '../../../common/Color';
+import { IColor } from '../../../common/Types';
 import { IDimensions, IRenderDimensions } from './Types';
 
 export function throwIfFalsy<T>(value: T | undefined | null): T {
@@ -63,6 +65,20 @@ export function allowRescaling(codepoint: number | undefined, width: number, gly
 
 export function treatGlyphAsBackgroundColor(codepoint: number): boolean {
   return isPowerlineGlyph(codepoint) || isBoxOrBlockGlyph(codepoint);
+}
+
+export function ensureCellContrast(bg: number, fg: number, defaultBg: number, ratio: number, dim: boolean): IColor | undefined {
+  if (dim) {
+    // Orca: keep the softer contrast on the terminal background. On a highlight,
+    // check the half-opacity text the user sees against the full contrast setting.
+    if ((bg >>> 8) === (defaultBg >>> 8)) {
+      ratio /= 2;
+    } else {
+      fg = rgba.blend(bg, (fg & 0xFFFFFF00) | 0x80);
+    }
+  }
+  const result = rgba.ensureContrastRatio(bg, fg, ratio);
+  return result === undefined ? undefined : channels.toColor(result >>> 24, result >>> 16 & 0xFF, result >>> 8 & 0xFF);
 }
 
 export function createRenderDimensions(): IRenderDimensions {
